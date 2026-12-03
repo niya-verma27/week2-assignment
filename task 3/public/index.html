@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Authentication System - Task 3</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            background: #f0f2f5;
+            margin: 0;
+            padding: 30px 15px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .card {
+            background: #fff;
+            width: 100%;
+            max-width: 440px;
+            padding: 28px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #0d6efd;
+            text-align: center;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .tab.active {
+            color: #0d6efd;
+            border-bottom: 2px solid #0d6efd;
+            margin-bottom: -2px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: #0d6efd;
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: #fff;
+            margin-top: 15px;
+        }
+
+        .alert {
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #842029;
+        }
+
+        .alert-success {
+            background: #d1e7dd;
+            color: #0f5132;
+        }
+
+        .d-none {
+            display: none;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #0d6efd;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="card">
+        <h2>Auth System</h2>
+
+        <!-- Alert Message -->
+        <div id="alertBox" class="alert d-none"></div>
+
+        <!-- Auth Section (Login / Register) -->
+        <div id="authSection">
+            <div class="tabs">
+                <div id="loginTab" class="tab active" onclick="switchTab('login')">Login</div>
+                <div id="registerTab" class="tab" onclick="switchTab('register')">Register</div>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm">
+                <label>Email Address</label>
+                <input type="email" id="loginEmail" required placeholder="you@example.com" />
+                <label>Password</label>
+                <input type="password" id="loginPassword" required placeholder="Enter password" />
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" class="d-none">
+                <label>Username</label>
+                <input type="text" id="regUsername" required placeholder="e.g. Rahul Verma" />
+                <label>Email Address</label>
+                <input type="email" id="regEmail" required placeholder="you@example.com" />
+                <label>Password (min 6 chars)</label>
+                <input type="password" id="regPassword" minlength="6" required placeholder="Create password" />
+                <button type="submit" class="btn btn-primary">Create Account</button>
+            </form>
+        </div>
+
+        <!-- Protected Dashboard Section -->
+        <div id="dashboardSection" class="d-none">
+            <h3 id="welcomeMsg" style="margin-bottom:5px;"></h3>
+            <p style="color:#666; font-size:13px; margin-top:0;">Authenticated Protected Route</p>
+            <div class="info-box" id="dashboardData"></div>
+            <button class="btn btn-danger" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/auth';
+
+        function showAlert(msg, type = 'error') {
+            const box = document.getElementById('alertBox');
+            box.textContent = msg;
+            box.className = `alert ${type === 'success' ? 'alert-success' : 'alert-error'}`;
+            box.classList.remove('d-none');
+            setTimeout(() => box.classList.add('d-none'), 4000);
+        }
+
+        function switchTab(tab) {
+            document.getElementById('alertBox').classList.add('d-none');
+            document.getElementById('loginTab').classList.toggle('active', tab === 'login');
+            document.getElementById('registerTab').classList.toggle('active', tab === 'register');
+            document.getElementById('loginForm').classList.toggle('d-none', tab !== 'login');
+            document.getElementById('registerForm').classList.toggle('d-none', tab !== 'register');
+        }
+
+        // Handle Registration
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                username: document.getElementById('regUsername').value,
+                email: document.getElementById('regEmail').value,
+                password: document.getElementById('regPassword').value
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                document.getElementById('registerForm').reset();
+                switchTab('login');
+                showAlert(data.message, 'success');
+            } catch (err) {
+                showAlert(err.message, 'error');
+            }
+        });
+
+        // Handle Login
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                email: document.getElementById('loginEmail').value,
+                password: document.getElementById('loginPassword').value
+            };
+
+            try {
+                const res = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                // Store JWT in localStorage
+                localStorage.setItem('authToken', data.token);
+                document.getElementById('loginForm').reset();
+                loadDashboard();
+            } catch (err) {
+                showAlert(err.message, 'error');
+            }
+        });
+
+        // Access Protected Dashboard Route
+        async function loadDashboard() {
+            const token = localStorage.getItem('authToken');
+            if (!token) return;
+
+            try {
+                const res = await fetch(`${API_BASE}/dashboard`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error);
+
+                document.getElementById('authSection').classList.add('d-none');
+                document.getElementById('dashboardSection').classList.remove('d-none');
+                document.getElementById('welcomeMsg').textContent = data.message;
+                document.getElementById('dashboardData').innerHTML = `
+        <strong>Email:</strong> ${data.user.email}<br>
+        <strong>User ID:</strong> ${data.user.id}<br><br>
+        <em>${data.secretData}</em>
+      `;
+            } catch (err) {
+                logout();
+                showAlert(err.message, 'error');
+            }
+        }
+
+        // Logout & Clear Token
+        function logout() {
+            localStorage.removeItem('authToken');
+            document.getElementById('dashboardSection').classList.add('d-none');
+            document.getElementById('authSection').classList.remove('d-none');
+            showAlert('Logged out successfully.', 'success');
+        }
+
+        // Auto-check session on page reload
+        if (localStorage.getItem('authToken')) {
+            loadDashboard();
+        }
+    </script>
+</body>
+
+</html>

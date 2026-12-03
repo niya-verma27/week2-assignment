@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Employee Management System</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            background: #f0f2f5;
+            margin: 0;
+            padding: 24px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: auto;
+        }
+
+        h2 {
+            color: #0d6efd;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 9px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 9px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: #0d6efd;
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: #fff;
+        }
+
+        .btn-edit {
+            background: #e7f1ff;
+            color: #0d6efd;
+            padding: 5px 10px;
+            margin-right: 4px;
+        }
+
+        .btn-delete {
+            background: #fde8e8;
+            color: #dc3545;
+            padding: 5px 10px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .controls input {
+            flex: 2;
+        }
+
+        .controls select {
+            flex: 1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        th {
+            background: #212529;
+            color: #fff;
+            text-align: left;
+            padding: 12px;
+            font-size: 14px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+
+        .badge {
+            background: #cff4fc;
+            color: #055160;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .d-none {
+            display: none !important;
+        }
+
+        .alert {
+            background: #f8d7da;
+            color: #842029;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        /* Modal Styling */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-box {
+            background: #fff;
+            padding: 24px;
+            border-radius: 8px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>HR Employee Management System</h2>
+
+        <div id="alertBox" class="alert d-none"></div>
+
+        <!-- Add / Edit Form -->
+        <div class="card">
+            <h4 id="formTitle" style="margin-top:0;">Add New Employee</h4>
+            <form id="employeeForm">
+                <input type="hidden" id="empId" />
+                <div class="form-grid">
+                    <div>
+                        <label>Full Name</label>
+                        <input type="text" id="name" required placeholder="e.g. Ananya Sharma" />
+                    </div>
+                    <div>
+                        <label>Department</label>
+                        <select id="department" required>
+                            <option value="">Select Department</option>
+                            <option>Engineering</option>
+                            <option>Human Resources</option>
+                            <option>Marketing</option>
+                            <option>Finance</option>
+                            <option>Operations</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Role</label>
+                        <input type="text" id="role" required placeholder="e.g. Frontend Developer" />
+                    </div>
+                    <div>
+                        <label>Salary (₹)</label>
+                        <input type="number" id="salary" min="1" required placeholder="e.g. 65000" />
+                    </div>
+                    <div>
+                        <label>Join Date</label>
+                        <input type="date" id="joinDate" required />
+                    </div>
+                    <div style="display:flex; align-items:flex-end; gap:8px;">
+                        <button type="submit" class="btn btn-primary" id="submitBtn" style="width:100%;">Add
+                            Employee</button>
+                        <button type="button" class="btn btn-secondary d-none" id="cancelEditBtn"
+                            onclick="resetForm()">Cancel</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Search & Sort -->
+        <div class="controls">
+            <input type="text" id="searchInput" placeholder="Search by name, department, or role..."
+                oninput="renderTable()" />
+            <select id="sortSelect" onchange="renderTable()">
+                <option value="newest">Sort: Newest First</option>
+                <option value="name">Sort: Name (A-Z)</option>
+                <option value="salaryHigh">Sort: Salary (High to Low)</option>
+                <option value="salaryLow">Sort: Salary (Low to High)</option>
+            </select>
+        </div>
+
+        <p id="loader" class="d-none" style="text-align:center; color:#666;">Loading employee records...</p>
+
+        <!-- Data Table -->
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Role</th>
+                    <th>Salary</th>
+                    <th>Join Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="employeeTableBody"></tbody>
+        </table>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal-backdrop d-none">
+        <div class="modal-box">
+            <h3 style="margin-top:0;">Confirm Deletion</h3>
+            <p>Are you sure you want to delete <strong id="deleteEmpName"></strong>? This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+                <button class="btn" style="background:#dc3545; color:#fff;" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/employees';
+        let employees = [];
+        let deleteTargetId = null;
+
+        function showError(msg) {
+            const box = document.getElementById('alertBox');
+            box.textContent = msg;
+            box.classList.remove('d-none');
+            setTimeout(() => box.classList.add('d-none'), 4000);
+        }
+
+        async function fetchEmployees() {
+            document.getElementById('loader').classList.remove('d-none');
+            try {
+                const res = await fetch(API_URL);
+                employees = await res.json();
+                renderTable();
+            } catch (err) {
+                showError('Failed to connect to server.');
+            } finally {
+                document.getElementById('loader').classList.add('d-none');
+            }
+        }
+
+        function renderTable() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const sortBy = document.getElementById('sortSelect').value;
+
+            let filtered = employees.filter(emp =>
+                emp.name.toLowerCase().includes(query) ||
+                emp.department.toLowerCase().includes(query) ||
+                emp.role.toLowerCase().includes(query)
+            );
+
+            if (sortBy === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name));
+            if (sortBy === 'salaryHigh') filtered.sort((a, b) => b.salary - a.salary);
+            if (sortBy === 'salaryLow') filtered.sort((a, b) => a.salary - b.salary);
+
+            const tbody = document.getElementById('employeeTableBody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#777;">No employee records found. Add one above!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(emp => `
+      <tr>
+        <td><strong>${emp.name}</strong></td>
+        <td><span class="badge">${emp.department}</span></td>
+        <td>${emp.role}</td>
+        <td>₹${Number(emp.salary).toLocaleString()}</td>
+        <td>${emp.joinDate}</td>
+        <td>
+          <button class="btn btn-edit" onclick="startEdit('${emp._id}')">Edit</button>
+          <button class="btn btn-delete" onclick="openDeleteModal('${emp._id}', '${emp.name}')">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+        }
+
+        document.getElementById('employeeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('empId').value;
+            const payload = {
+                name: document.getElementById('name').value.trim(),
+                department: document.getElementById('department').value,
+                role: document.getElementById('role').value.trim(),
+                salary: Number(document.getElementById('salary').value),
+                joinDate: document.getElementById('joinDate').value
+            };
+
+            try {
+                const res = await fetch(id ? `${API_URL}/${id}` : API_URL, {
+                    method: id ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('Operation failed');
+                resetForm();
+                fetchEmployees();
+            } catch (err) {
+                showError(err.message);
+            }
+        });
+
+        function startEdit(id) {
+            const emp = employees.find(e => e._id === id);
+            if (!emp) return;
+            document.getElementById('empId').value = emp._id;
+            document.getElementById('name').value = emp.name;
+            document.getElementById('department').value = emp.department;
+            document.getElementById('role').value = emp.role;
+            document.getElementById('salary').value = emp.salary;
+            document.getElementById('joinDate').value = emp.joinDate;
+            document.getElementById('formTitle').textContent = 'Edit Employee';
+            document.getElementById('submitBtn').textContent = 'Update Employee';
+            document.getElementById('cancelEditBtn').classList.remove('d-none');
+        }
+
+        function resetForm() {
+            document.getElementById('employeeForm').reset();
+            document.getElementById('empId').value = '';
+            document.getElementById('formTitle').textContent = 'Add New Employee';
+            document.getElementById('submitBtn').textContent = 'Add Employee';
+            document.getElementById('cancelEditBtn').classList.add('d-none');
+        }
+
+        function openDeleteModal(id, name) {
+            deleteTargetId = id;
+            document.getElementById('deleteEmpName').textContent = name;
+            document.getElementById('deleteModal').classList.remove('d-none');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.add('d-none');
+        }
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+            if (!deleteTargetId) return;
+            await fetch(`${API_URL}/${deleteTargetId}`, { method: 'DELETE' });
+            closeDeleteModal();
+            fetchEmployees();
+        });
+        fetchEmployees();
+    </script>
+</body>
+
+</html>
